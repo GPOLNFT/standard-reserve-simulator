@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Standard Reserve — Monetary Policy Simulator</title>
+<meta name="description" content="Interactive simulator to understand The Standard Reserve's on-chain central bank monetary policy. Explore expansion, contraction, and Charter economics.">
+<meta property="og:title" content="Standard Reserve — Monetary Policy Simulator">
+<meta property="og:description" content="Interactive on-chain central bank simulator. Visualize how ETH flows drive $STANDARD monetary policy.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Standard Reserve — Monetary Policy Simulator">
+<meta name="twitter:description" content="Interactive simulator for The Standard Reserve's on-chain central bank. Built for the community.">
+<style>
+/* ========== CSS RESET & VARIABLES ========== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06060a;--bg2:#0c0c14;--bg3:#12121e;--bg4:#1a1a2e;
+  --gold:#d4a843;--gold-light:#f0d078;--gold-dim:#8a6d2b;
+  --green:#00e676;--green-dim:#00c853;--green-bg:rgba(0,230,118,.08);
+  --red:#ff1744;--red-dim:#d50000;--red-bg:rgba(255,23,68,.08);
+  --blue:#448aff;
+  --text:#e8e6e3;--text2:#9e9e9e;--text3:#616161;
+  --border:#1e1e2f;--border2:#2a2a3d;
+  --radius:16px;--radius-sm:10px;
+  --font:'Segoe UI','Inter',system-ui,-apple-system,sans-serif;
+  --mono:'Cascadia Code','Fira Code','Consolas',monospace;
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{
+  font-family:var(--font);color:var(--text);background:var(--bg);
+  line-height:1.6;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--gold);text-decoration:none;transition:color .2s}
+a:hover{color:var(--gold-light)}
+
+/* ========== SCROLLBAR ========== */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--gold-dim)}
+
+/* ========== LAYOUT ========== */
+.container{max-width:1100px;margin:0 auto;padding:0 24px}
+section{padding:80px 0}
+@media(max-width:768px){section{padding:48px 0}.container{padding:0 16px}}
+
+/* ========== HERO ========== */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 40%,rgba(212,168,67,.07) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:100px;padding:6px 18px 6px 10px;
+  font-size:.8rem;color:var(--gold);margin-bottom:24px;
+  animation:fadeInDown .8s ease-out;
+}
+.hero-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite}
+.hero h1{
+  font-size:clamp(2.2rem,5vw,4rem);font-weight:800;
+  letter-spacing:-.02em;line-height:1.1;
+  background:linear-gradient(135deg,var(--text) 0%,var(--gold) 50%,var(--gold-light) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:fadeInUp .8s ease-out;
+}
+.hero .subtitle{
+  font-size:clamp(1rem,2vw,1.3rem);color:var(--text2);
+  max-width:600px;margin:20px auto 0;
+  animation:fadeInUp .8s ease-out .15s both;
+}
+.hero .cta-row{
+  display:flex;gap:12px;margin-top:36px;flex-wrap:wrap;justify-content:center;
+  animation:fadeInUp .8s ease-out .3s both;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:12px 28px;border-radius:100px;font-weight:600;
+  font-size:.95rem;cursor:pointer;border:none;
+  transition:all .25s;font-family:var(--font);
+}
+.btn-primary{background:var(--gold);color:#0a0a0a}
+.btn-primary:hover{background:var(--gold-light);transform:translateY(-2px);box-shadow:0 8px 30px rgba(212,168,67,.25)}
+.btn-secondary{background:transparent;color:var(--gold);border:1px solid var(--gold-dim)}
+.btn-secondary:hover{border-color:var(--gold);background:rgba(212,168,67,.06)}
+.scroll-hint{
+  position:absolute;bottom:32px;
+  animation:float 2.5s ease-in-out infinite;
+  color:var(--text3);font-size:.85rem;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.scroll-hint svg{width:20px;height:20px;stroke:var(--text3)}
+
+/* ========== SECTION HEADERS ========== */
+.section-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:12px;
+}
+.section-title{
+  font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:700;
+  letter-spacing:-.01em;line-height:1.2;margin-bottom:8px;
+}
+.section-desc{color:var(--text2);max-width:600px;font-size:1.05rem}
+
+/* ========== SIMULATOR PANEL ========== */
+.sim-wrapper{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+  box-shadow:0 4px 60px rgba(0,0,0,.4);
+}
+.sim-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 28px;border-bottom:1px solid var(--border);
+  flex-wrap:wrap;gap:12px;
+}
+.sim-header h3{font-size:1.1rem;font-weight:700}
+.state-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 14px;border-radius:100px;font-size:.8rem;font-weight:600;
+  transition:all .4s;
+}
+.state-badge.expansion{background:var(--green-bg);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+.state-badge.contraction{background:var(--red-bg);color:var(--red);border:1px solid rgba(255,23,68,.2)}
+.state-badge.neutral{background:rgba(68,138,255,.08);color:var(--blue);border:1px solid rgba(68,138,255,.2)}
+.state-dot{width:8px;height:8px;border-radius:50%;animation:pulse 1.5s infinite}
+.expansion .state-dot{background:var(--green)}
+.contraction .state-dot{background:var(--red)}
+.neutral .state-dot{background:var(--blue)}
+
+.sim-body{padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media(max-width:768px){.sim-body{grid-template-columns:1fr;gap:24px}}
+
+/* Slider Controls */
+.control-group{margin-bottom:24px}
+.control-label{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:10px;font-size:.85rem;
+}
+.control-label span:first-child{color:var(--text2);font-weight:500}
+.control-value{
+  font-family:var(--mono);font-weight:700;font-size:.95rem;
+  min-width:70px;text-align:right;
+}
+.control-value.positive{color:var(--green)}
+.control-value.negative{color:var(--red)}
+.control-value.zero{color:var(--blue)}
+
+input[type="range"]{
+  -webkit-appearance:none;width:100%;height:6px;
+  border-radius:3px;outline:none;cursor:pointer;
+  background:var(--bg4);
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:22px;height:22px;
+  border-radius:50%;cursor:pointer;
+  background:var(--gold);border:3px solid var(--bg2);
+  box-shadow:0 2px 8px rgba(212,168,67,.3);
+  transition:transform .15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+input[type="range"]::-moz-range-thumb{
+  width:22px;height:22px;border-radius:50%;cursor:pointer;
+  background:var(--gold);border:3px solid var(--bg2);
+}
+
+/* Metric Cards */
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.metrics-grid{grid-template-columns:1fr}}
+.metric-card{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:16px;
+  transition:border-color .3s,transform .2s;
+}
+.metric-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.metric-card .label{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:4px;font-weight:600}
+.metric-card .value{font-size:1.4rem;font-weight:800;font-family:var(--mono)}
+.metric-card .sub{font-size:.72rem;color:var(--text3);margin-top:2px}
+
+/* ========== FLOW VISUALIZATION ========== */
+.flow-canvas-wrap{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:28px;margin-top:32px;
+  position:relative;overflow:hidden;
+}
+.flow-canvas-wrap h3{font-size:1rem;font-weight:700;margin-bottom:20px;text-align:center}
+#flowCanvas{width:100%;height:320px;display:block;border-radius:var(--radius-sm)}
+@media(max-width:480px){#flowCanvas{height:240px}}
+
+/* ========== SUPPLY CHART ========== */
+.chart-section{margin-top:32px}
+.chart-wrap{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:28px;
+}
+.chart-wrap h3{font-size:1rem;font-weight:700;margin-bottom:20px}
+#supplyChart{width:100%;height:200px;display:block}
+
+/* ========== HOW IT WORKS ========== */
+.steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:36px}
+.step-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:28px;
+  position:relative;overflow:hidden;
+  transition:border-color .3s,transform .3s;
+}
+.step-card:hover{border-color:var(--gold-dim);transform:translateY(-3px)}
+.step-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--gold),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.step-card:hover::before{opacity:1}
+.step-num{
+  width:36px;height:36px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:.85rem;margin-bottom:16px;
+  background:rgba(212,168,67,.1);color:var(--gold);border:1px solid rgba(212,168,67,.15);
+}
+.step-card h4{font-size:1.05rem;font-weight:700;margin-bottom:8px}
+.step-card p{font-size:.88rem;color:var(--text2);line-height:1.55}
+
+/* ========== EXPANSION / CONTRACTION DETAIL ========== */
+.dual-panel{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:32px}
+@media(max-width:768px){.dual-panel{grid-template-columns:1fr}}
+.panel{
+  background:var(--bg2);border-radius:var(--radius);padding:28px;
+  border:1px solid var(--border);position:relative;overflow:hidden;
+}
+.panel.exp{border-top:3px solid var(--green)}
+.panel.con{border-top:3px solid var(--red)}
+.panel h3{display:flex;align-items:center;gap:8px;font-size:1.1rem;margin-bottom:16px}
+.panel h3 .icon{font-size:1.3rem}
+.panel ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.panel li{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:.9rem;color:var(--text2);line-height:1.5;
+}
+.panel li::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  margin-top:8px;flex-shrink:0;
+}
+.panel.exp li::before{background:var(--green)}
+.panel.con li::before{background:var(--red)}
+
+/* ========== ROI CALCULATOR ========== */
+.roi-wrapper{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+  margin-top:36px;
+}
+.roi-header{
+  padding:24px 28px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+}
+.roi-header .icon{font-size:1.5rem}
+.roi-header h3{font-size:1.1rem;font-weight:700}
+.roi-body{padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media(max-width:768px){.roi-body{grid-template-columns:1fr}}
+.roi-results{display:flex;flex-direction:column;gap:12px}
+.roi-result-card{
+  background:var(--bg3);border-radius:var(--radius-sm);padding:18px;
+  border:1px solid var(--border);
+}
+.roi-result-card .scenario{
+  font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;
+  font-weight:700;margin-bottom:8px;
+}
+.roi-result-card .scenario.bull{color:var(--green)}
+.roi-result-card .scenario.base{color:var(--gold)}
+.roi-result-card .scenario.bear{color:var(--red)}
+.roi-result-card .reward{font-size:1.3rem;font-weight:800;font-family:var(--mono)}
+.roi-result-card .detail{font-size:.78rem;color:var(--text3);margin-top:4px}
+
+/* ========== FOOTER ========== */
+footer{
+  padding:48px 0;border-top:1px solid var(--border);
+  text-align:center;color:var(--text3);font-size:.85rem;
+}
+footer .links{display:flex;gap:20px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+footer a{color:var(--text2);font-weight:500}
+footer a:hover{color:var(--gold)}
+footer .credit{font-size:.78rem;margin-top:8px}
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeInUp{
+  from{opacity:0;transform:translateY(24px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes fadeInDown{
+  from{opacity:0;transform:translateY(-16px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+@keyframes pulse{
+  0%,100%{opacity:1}
+  50%{opacity:.4}
+}
+@keyframes slideIn{
+  from{opacity:0;transform:translateX(-20px)}
+  to{opacity:1;transform:translateX(0)}
+}
+
+/* Intersection Observer reveal */
+.reveal{opacity:0;transform:translateY(30px);transition:all .7s cubic-bezier(.16,1,.3,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* ========== TOOLTIP ========== */
+.tip{
+  position:relative;cursor:help;
+  border-bottom:1px dashed var(--text3);
+}
+.tip::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);
+  left:50%;transform:translateX(-50%);
+  background:var(--bg4);color:var(--text);border:1px solid var(--border2);
+  border-radius:8px;padding:8px 12px;font-size:.75rem;
+  white-space:nowrap;pointer-events:none;opacity:0;
+  transition:opacity .2s;z-index:10;
+}
+.tip:hover::after{opacity:1}
+
+/* ========== PARTICLE BG ========== */
+#particleBg{position:fixed;inset:0;pointer-events:none;z-index:-1}
+</style>
+</head>
+<body>
+
+<canvas id="particleBg"></canvas>
+
+<!-- ====== HERO ====== -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge"><span class="dot"></span> Community Tool · Built for Bankers</div>
+    <h1>Standard Reserve<br>Policy Simulator</h1>
+    <p class="subtitle">
+      Explore how The Standard Reserve's autonomous on-chain central bank responds to capital flows.
+      Visualize expansion, contraction, and the economics of $STANDARD.
+    </p>
+    <div class="cta-row">
+      <a href="#simulator" class="btn btn-primary">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/></svg>
+        Launch Simulator
+      </a>
+      <a href="#how-it-works" class="btn btn-secondary">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        How It Works
+      </a>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span>Scroll to explore</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+  </div>
+</section>
+
+<!-- ====== HOW IT WORKS ====== -->
+<section id="how-it-works" class="reveal">
+  <div class="container">
+    <div class="section-tag">📖 Education</div>
+    <h2 class="section-title">How The Standard Reserve Works</h2>
+    <p class="section-desc">An autonomous, code-driven central bank — no board, no governance votes. Monetary policy is dictated entirely by the net flow of ETH.</p>
+
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <h4>ETH Enters the System</h4>
+        <p>Users buy $STANDARD through the Uniswap v4 pool. The protocol's hook tracks every unit of ETH flowing in.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <h4>Policy Signal Activates</h4>
+        <p>Net ETH flow is measured over time. Positive net flow = expansion signal. Negative = contraction signal.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <h4>Expansion Mode</h4>
+        <p>$STANDARD issuance accelerates. 70% of revenue flows to the Expansion Vault to acquire hard assets like tokenized gold.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">4</div>
+        <h4>Contraction Mode</h4>
+        <p>Issuance tightens. Revenue redirects to the Contraction Vault for gradual buyback & burn of $STANDARD tokens.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">5</div>
+        <h4>Charter = Banking License</h4>
+        <p>Genesis Charter is a soulbound NFT. Holders ("Bankers") operate branches to earn a share of token issuance.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">6</div>
+        <h4>Branches Earn Yield</h4>
+        <p>Each branch earns issuance rewards. Opening new branches costs $STANDARD (which is burned), creating deflationary pressure.</p>
+      </div>
+    </div>
+
+    <div class="dual-panel">
+      <div class="panel exp">
+        <h3><span class="icon">📈</span> Expansion Phase</h3>
+        <ul>
+          <li>Net ETH inflow detected by the Uniswap v4 hook</li>
+          <li>$STANDARD issuance rate increases proportionally</li>
+          <li>Revenue → Expansion Vault (hard assets, tokenized gold)</li>
+          <li>Bankers earn higher branch rewards</li>
+          <li>Protocol treasury grows with real-world assets</li>
+        </ul>
+      </div>
+      <div class="panel con">
+        <h3><span class="icon">📉</span> Contraction Phase</h3>
+        <ul>
+          <li>Net ETH outflow signals economic cooling</li>
+          <li>$STANDARD issuance rate decreases or halts</li>
+          <li>Revenue → Contraction Vault (buyback & burn)</li>
+          <li>Token supply shrinks, creating scarcity</li>
+          <li>Protocol defends value through automated burns</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== SIMULATOR ====== -->
+<section id="simulator" class="reveal">
+  <div class="container">
+    <div class="section-tag">🎛️ Interactive</div>
+    <h2 class="section-title">Monetary Policy Simulator</h2>
+    <p class="section-desc">Drag the sliders to simulate ETH capital flows and watch the protocol respond in real-time.</p>
+
+    <div class="sim-wrapper" style="margin-top:32px">
+      <div class="sim-header">
+        <h3>⚡ Live Simulation</h3>
+        <div class="state-badge neutral" id="stateBadge">
+          <span class="state-dot"></span>
+          <span id="stateText">Neutral</span>
+        </div>
+      </div>
+      <div class="sim-body">
+        <!-- Left: Controls -->
+        <div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Net ETH Flow (per epoch)</span>
+              <span class="control-value zero" id="ethFlowVal">0 ETH</span>
+            </div>
+            <input type="range" id="ethFlowSlider" min="-1000" max="1000" value="0" step="10">
+            <div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--text3);margin-top:4px">
+              <span>← Outflow</span><span>Inflow →</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Active Branches</span>
+              <span class="control-value" id="branchVal" style="color:var(--gold)">5</span>
+            </div>
+            <input type="range" id="branchSlider" min="1" max="10" value="5" step="1">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Epoch Duration</span>
+              <span class="control-value" id="epochVal" style="color:var(--text)">24h</span>
+            </div>
+            <input type="range" id="epochSlider" min="1" max="168" value="24" step="1">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Simulation Speed</span>
+              <span class="control-value" id="speedVal" style="color:var(--text)">1x</span>
+            </div>
+            <input type="range" id="speedSlider" min="1" max="5" value="1" step="1">
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="btn btn-primary" onclick="toggleSimulation()" id="simBtn" style="flex:1;justify-content:center;font-size:.85rem;padding:10px 20px">
+              ▶ Start Simulation
+            </button>
+            <button class="btn btn-secondary" onclick="resetSimulation()" style="padding:10px 16px;font-size:.85rem">↺ Reset</button>
+          </div>
+        </div>
+
+        <!-- Right: Metrics -->
+        <div>
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="label">$STANDARD Supply</div>
+              <div class="value" id="metricSupply">0</div>
+              <div class="sub" id="metricSupplyChange">—</div>
+            </div>
+            <div class="metric-card">
+              <div class="label">Issuance Rate</div>
+              <div class="value" id="metricIssuance" style="color:var(--green)">0/epoch</div>
+              <div class="sub">tokens minted per epoch</div>
+            </div>
+            <div class="metric-card">
+              <div class="label">Expansion Vault</div>
+              <div class="value" id="metricExpVault" style="color:var(--green)">0 ETH</div>
+              <div class="sub">hard assets (gold, POL)</div>
+            </div>
+            <div class="metric-card">
+              <div class="label">Contraction Vault</div>
+              <div class="value" id="metricConVault" style="color:var(--red)">0 ETH</div>
+              <div class="sub">buyback & burn reserve</div>
+            </div>
+            <div class="metric-card">
+              <div class="label">Tokens Burned</div>
+              <div class="value" id="metricBurned" style="color:var(--red)">0</div>
+              <div class="sub">total supply reduction</div>
+            </div>
+            <div class="metric-card">
+              <div class="label">Branch Reward</div>
+              <div class="value" id="metricBranchReward" style="color:var(--gold)">0</div>
+              <div class="sub" id="metricBranchRewardSub">per branch per epoch</div>
+            </div>
+          </div>
+          <div style="margin-top:16px;padding:14px;background:var(--bg3);border-radius:var(--radius-sm);border:1px solid var(--border)">
+            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);font-weight:600;margin-bottom:6px">Epoch Counter</div>
+            <div style="font-size:1.8rem;font-weight:800;font-family:var(--mono)" id="epochCounter">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Flow Visualization -->
+    <div class="flow-canvas-wrap">
+      <h3>💰 Capital Flow Visualization</h3>
+      <canvas id="flowCanvas"></canvas>
+    </div>
+
+    <!-- Supply Chart -->
+    <div class="chart-section">
+      <div class="chart-wrap">
+        <h3>📊 Token Supply Over Time</h3>
+        <canvas id="supplyChart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== ROI CALCULATOR ====== -->
+<section id="roi" class="reveal">
+  <div class="container">
+    <div class="section-tag">🏦 Calculator</div>
+    <h2 class="section-title">Charter ROI Estimator</h2>
+    <p class="section-desc">Estimate potential returns from operating branches under different market conditions.</p>
+
+    <div class="roi-wrapper">
+      <div class="roi-header">
+        <span class="icon">🏛️</span>
+        <h3>Genesis Charter Economics</h3>
+      </div>
+      <div class="roi-body">
+        <div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Number of Branches</span>
+              <span class="control-value" id="roiBranchVal" style="color:var(--gold)">3</span>
+            </div>
+            <input type="range" id="roiBranchSlider" min="1" max="10" value="3" step="1">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Expected Daily Volume (ETH)</span>
+              <span class="control-value" id="roiVolVal" style="color:var(--text)">500</span>
+            </div>
+            <input type="range" id="roiVolSlider" min="50" max="5000" value="500" step="50">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>$STANDARD Price Estimate</span>
+              <span class="control-value" id="roiPriceVal" style="color:var(--text)">$0.10</span>
+            </div>
+            <input type="range" id="roiPriceSlider" min="1" max="500" value="10" step="1">
+          </div>
+          <div style="margin-top:16px;padding:14px;background:var(--bg3);border-radius:var(--radius-sm);border:1px solid var(--border);font-size:.82rem;color:var(--text2);line-height:1.5">
+            <strong style="color:var(--gold)">⚠ Disclaimer:</strong> This is a simplified educational model.
+            Actual returns depend on many factors including total active branches network-wide,
+            protocol parameters, and market conditions. Not financial advice.
+          </div>
+        </div>
+        <div class="roi-results" id="roiResults">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== FOOTER ====== -->
+<footer>
+  <div class="container">
+    <div class="links">
+      <a href="https://x.com/standard_rsv" target="_blank">@standard_rsv</a>
+      <a href="https://www.standardreserve.xyz/" target="_blank">standardreserve.xyz</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#simulator">Simulator</a>
+      <a href="#roi">ROI Calculator</a>
+    </div>
+    <p>Standard Reserve Monetary Policy Simulator — A community-built educational tool</p>
+    <p class="credit">Not affiliated with The Standard Reserve. Built with ♥ for the Banker community.</p>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   STANDARD RESERVE MONETARY POLICY SIMULATOR
+   ============================================================ */
+
+// ===== PARTICLE BACKGROUND =====
+(function initParticles() {
+  const canvas = document.getElementById('particleBg');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  const COUNT = 50;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.r = Math.random() * 1.5 + 0.5;
+      this.alpha = Math.random() * 0.3 + 0.05;
+    }
+    update() {
+      this.x += this.vx; this.y += this.vy;
+      if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+      if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(212,168,67,${this.alpha})`;
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < COUNT; i++) particles.push(new Particle());
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    // Draw connections
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(212,168,67,${0.04 * (1 - dist / 120)})`;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ===== INTERSECTION OBSERVER FOR REVEALS =====
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ===== SIMULATION ENGINE =====
+const SIM = {
+  running: false,
+  interval: null,
+  epoch: 0,
+  supply: 0,
+  burned: 0,
+  expVault: 0,
+  conVault: 0,
+  issuanceRate: 0,
+  supplyHistory: [],
+  burnHistory: [],
+  maxSupply: 1_000_000_000
+};
+
+function getEthFlow() { return parseInt(document.getElementById('ethFlowSlider').value); }
+function getBranches() { return parseInt(document.getElementById('branchSlider').value); }
+function getEpochDuration() { return parseInt(document.getElementById('epochSlider').value); }
+function getSpeed() { return parseInt(document.getElementById('speedSlider').value); }
+
+// Update slider display values
+document.getElementById('ethFlowSlider').addEventListener('input', function() {
+  const v = parseInt(this.value);
+  const el = document.getElementById('ethFlowVal');
+  el.textContent = (v >= 0 ? '+' : '') + v + ' ETH';
+  el.className = 'control-value ' + (v > 0 ? 'positive' : v < 0 ? 'negative' : 'zero');
+  updateState(v);
+  updateSliderTrack(this, v, -1000, 1000);
+});
+
+document.getElementById('branchSlider').addEventListener('input', function() {
+  document.getElementById('branchVal').textContent = this.value;
+});
+
+document.getElementById('epochSlider').addEventListener('input', function() {
+  const h = parseInt(this.value);
+  document.getElementById('epochVal').textContent = h < 24 ? h + 'h' : (h / 24).toFixed(0) + 'd';
+});
+
+document.getElementById('speedSlider').addEventListener('input', function() {
+  document.getElementById('speedVal').textContent = this.value + 'x';
+  if (SIM.running) {
+    clearInterval(SIM.interval);
+    SIM.interval = setInterval(simulateEpoch, 1000 / parseInt(this.value));
+  }
+});
+
+function updateSliderTrack(el, val, min, max) {
+  const pct = ((val - min) / (max - min)) * 100;
+  const col = val > 0 ? 'var(--green)' : val < 0 ? 'var(--red)' : 'var(--blue)';
+  const mid = 50;
+  if (val >= 0) {
+    el.style.background = `linear-gradient(to right, var(--bg4) ${mid}%, ${col} ${mid}%, ${col} ${pct}%, var(--bg4) ${pct}%)`;
+  } else {
+    el.style.background = `linear-gradient(to right, var(--bg4) ${pct}%, ${col} ${pct}%, ${col} ${mid}%, var(--bg4) ${mid}%)`;
+  }
+}
+
+function updateState(ethFlow) {
+  const badge = document.getElementById('stateBadge');
+  const text = document.getElementById('stateText');
+  badge.className = 'state-badge';
+  if (ethFlow > 0) {
+    badge.classList.add('expansion');
+    text.textContent = 'Expansion';
+  } else if (ethFlow < 0) {
+    badge.classList.add('contraction');
+    text.textContent = 'Contraction';
+  } else {
+    badge.classList.add('neutral');
+    text.textContent = 'Neutral';
+  }
+}
+
+function formatNum(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return Math.round(n).toLocaleString();
+}
+
+function simulateEpoch() {
+  const ethFlow = getEthFlow();
+  const branches = getBranches();
+
+  SIM.epoch++;
+
+  if (ethFlow > 0) {
+    // EXPANSION
+    const baseMint = ethFlow * 50; // simplified: 50 tokens per ETH inflow
+    const branchBonus = branches * 200;
+    const totalMint = Math.min(baseMint + branchBonus, SIM.maxSupply - SIM.supply);
+    SIM.issuanceRate = totalMint;
+    SIM.supply += totalMint;
+    SIM.expVault += ethFlow * 0.7; // 70% to expansion vault
+    SIM.conVault += ethFlow * 0.1; // 10% to contraction vault reserve
+
+    const burnFromBranches = branches * 80; // branch operation burns
+    SIM.supply = Math.max(0, SIM.supply - burnFromBranches);
+    SIM.burned += burnFromBranches;
+  } else if (ethFlow < 0) {
+    // CONTRACTION
+    const absFlow = Math.abs(ethFlow);
+    SIM.issuanceRate = 0;
+    const buybackBurn = Math.min(absFlow * 30, SIM.supply * 0.02); // up to 2% of supply
+    SIM.supply = Math.max(0, SIM.supply - buybackBurn);
+    SIM.burned += buybackBurn;
+    SIM.conVault = Math.max(0, SIM.conVault - absFlow * 0.5);
+  } else {
+    // NEUTRAL
+    SIM.issuanceRate = branches * 50; // minimal issuance
+    SIM.supply += SIM.issuanceRate;
+  }
+
+  SIM.supply = Math.min(SIM.supply, SIM.maxSupply);
+  SIM.supplyHistory.push(SIM.supply);
+  SIM.burnHistory.push(SIM.burned);
+  if (SIM.supplyHistory.length > 200) {
+    SIM.supplyHistory.shift();
+    SIM.burnHistory.shift();
+  }
+
+  updateMetrics(ethFlow, branches);
+  drawSupplyChart();
+}
+
+function updateMetrics(ethFlow, branches) {
+  document.getElementById('metricSupply').textContent = formatNum(SIM.supply);
+  const changeEl = document.getElementById('metricSupplyChange');
+  if (ethFlow > 0) {
+    changeEl.textContent = '▲ expanding';
+    changeEl.style.color = 'var(--green)';
+  } else if (ethFlow < 0) {
+    changeEl.textContent = '▼ contracting';
+    changeEl.style.color = 'var(--red)';
+  } else {
+    changeEl.textContent = '— stable';
+    changeEl.style.color = 'var(--blue)';
+  }
+
+  document.getElementById('metricIssuance').textContent = formatNum(SIM.issuanceRate) + '/epoch';
+  document.getElementById('metricIssuance').style.color = SIM.issuanceRate > 0 ? 'var(--green)' : 'var(--text3)';
+
+  document.getElementById('metricExpVault').textContent = formatNum(SIM.expVault) + ' ETH';
+  document.getElementById('metricConVault').textContent = formatNum(SIM.conVault) + ' ETH';
+  document.getElementById('metricBurned').textContent = formatNum(SIM.burned);
+  document.getElementById('epochCounter').textContent = SIM.epoch;
+
+  const branchReward = SIM.issuanceRate > 0 ? Math.round(SIM.issuanceRate / branches) : 0;
+  document.getElementById('metricBranchReward').textContent = formatNum(branchReward);
+}
+
+function toggleSimulation() {
+  const btn = document.getElementById('simBtn');
+  if (SIM.running) {
+    clearInterval(SIM.interval);
+    SIM.running = false;
+    btn.innerHTML = '▶ Start Simulation';
+  } else {
+    SIM.running = true;
+    SIM.interval = setInterval(simulateEpoch, 1000 / getSpeed());
+    btn.innerHTML = '⏸ Pause';
+  }
+}
+
+function resetSimulation() {
+  clearInterval(SIM.interval);
+  SIM.running = false;
+  SIM.epoch = 0;
+  SIM.supply = 0;
+  SIM.burned = 0;
+  SIM.expVault = 0;
+  SIM.conVault = 0;
+  SIM.issuanceRate = 0;
+  SIM.supplyHistory = [];
+  SIM.burnHistory = [];
+
+  document.getElementById('simBtn').innerHTML = '▶ Start Simulation';
+  document.getElementById('ethFlowSlider').value = 0;
+  document.getElementById('branchSlider').value = 5;
+  document.getElementById('epochSlider').value = 24;
+  document.getElementById('speedSlider').value = 1;
+
+  document.getElementById('ethFlowVal').textContent = '0 ETH';
+  document.getElementById('ethFlowVal').className = 'control-value zero';
+  document.getElementById('branchVal').textContent = '5';
+  document.getElementById('epochVal').textContent = '24h';
+  document.getElementById('speedVal').textContent = '1x';
+  document.getElementById('ethFlowSlider').style.background = '';
+
+  updateState(0);
+  updateMetrics(0, 5);
+  document.getElementById('epochCounter').textContent = '0';
+  drawSupplyChart();
+  drawFlowCanvas();
+}
+
+// ===== SUPPLY CHART (Canvas) =====
+function drawSupplyChart() {
+  const canvas = document.getElementById('supplyChart');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const data = SIM.supplyHistory;
+  if (data.length < 2) {
+    ctx.fillStyle = '#616161';
+    ctx.font = '14px var(--font)';
+    ctx.textAlign = 'center';
+    ctx.fillText('Start the simulation to see supply changes over time', W / 2, H / 2);
+    return;
+  }
+
+  const maxVal = Math.max(...data, 1);
+  const padT = 20, padB = 30, padL = 60, padR = 20;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (chartH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = '#616161';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(formatNum(maxVal * (1 - i / 4)), padL - 8, y + 4);
+  }
+
+  // Supply line
+  const grad = ctx.createLinearGradient(0, padT, 0, padT + chartH);
+  grad.addColorStop(0, 'rgba(212,168,67,0.3)');
+  grad.addColorStop(1, 'rgba(212,168,67,0)');
+
+  ctx.beginPath();
+  ctx.moveTo(padL, padT + chartH);
+  for (let i = 0; i < data.length; i++) {
+    const x = padL + (i / (data.length - 1)) * chartW;
+    const y = padT + chartH - (data[i] / maxVal) * chartH;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(padL + chartW, padT + chartH);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line stroke
+  ctx.beginPath();
+  for (let i = 0; i < data.length; i++) {
+    const x = padL + (i / (data.length - 1)) * chartW;
+    const y = padT + chartH - (data[i] / maxVal) * chartH;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = '#d4a843';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Current value dot
+  if (data.length > 0) {
+    const lastX = padL + chartW;
+    const lastY = padT + chartH - (data[data.length - 1] / maxVal) * chartH;
+    ctx.beginPath();
+    ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#d4a843';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(lastX, lastY, 8, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(212,168,67,0.3)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Burn line (red)
+  const burnData = SIM.burnHistory;
+  if (burnData.length > 1) {
+    const burnMax = Math.max(...burnData, 1);
+    ctx.beginPath();
+    for (let i = 0; i < burnData.length; i++) {
+      const x = padL + (i / (burnData.length - 1)) * chartW;
+      const y = padT + chartH - (burnData[i] / maxVal) * chartH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(255,23,68,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Labels
+  ctx.fillStyle = '#d4a843';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('● Supply', padL, H - 6);
+  ctx.fillStyle = 'rgba(255,23,68,0.7)';
+  ctx.fillText('┄ Burned', padL + 80, H - 6);
+}
+
+// ===== FLOW CANVAS (animated ETH flow visualization) =====
+const flowParticles = [];
+let flowAnimId;
+
+function drawFlowCanvas() {
+  const canvas = document.getElementById('flowCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const cx = W / 2, cy = H / 2;
+  const ethFlow = getEthFlow();
+
+  // Central protocol circle
+  const coreR = Math.min(45, W * 0.08);
+  ctx.beginPath();
+  ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+  const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
+  if (ethFlow > 0) {
+    coreGrad.addColorStop(0, 'rgba(0,230,118,0.2)');
+    coreGrad.addColorStop(1, 'rgba(0,230,118,0.05)');
+    ctx.strokeStyle = 'rgba(0,230,118,0.4)';
+  } else if (ethFlow < 0) {
+    coreGrad.addColorStop(0, 'rgba(255,23,68,0.2)');
+    coreGrad.addColorStop(1, 'rgba(255,23,68,0.05)');
+    ctx.strokeStyle = 'rgba(255,23,68,0.4)';
+  } else {
+    coreGrad.addColorStop(0, 'rgba(68,138,255,0.15)');
+    coreGrad.addColorStop(1, 'rgba(68,138,255,0.03)');
+    ctx.strokeStyle = 'rgba(68,138,255,0.3)';
+  }
+  ctx.fillStyle = coreGrad;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Core label
+  ctx.fillStyle = '#e8e6e3';
+  ctx.font = `bold ${Math.min(11, W * 0.02)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('STANDARD', cx, cy - 4);
+  ctx.fillText('RESERVE', cx, cy + 10);
+
+  // Nodes
+  const nodes = [
+    { label: 'ETH Pool', x: cx - W * 0.32, y: cy - H * 0.2, color: '#448aff', icon: 'Ξ' },
+    { label: 'Expansion\nVault', x: cx + W * 0.32, y: cy - H * 0.25, color: '#00e676', icon: '🏦' },
+    { label: 'Contraction\nVault', x: cx + W * 0.32, y: cy + H * 0.25, color: '#ff1744', icon: '🔥' },
+    { label: 'Bankers', x: cx - W * 0.32, y: cy + H * 0.2, color: '#d4a843', icon: '👤' },
+    { label: 'Gold\nReserve', x: cx + W * 0.12, y: cy - H * 0.35, color: '#ffd54f', icon: '🥇' },
+  ];
+
+  const nodeR = Math.min(28, W * 0.05);
+  nodes.forEach(n => {
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, nodeR, 0, Math.PI * 2);
+    ctx.fillStyle = `${n.color}11`;
+    ctx.fill();
+    ctx.strokeStyle = `${n.color}44`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.font = `${Math.min(16, W * 0.028)}px serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(n.icon, n.x, n.y + 2);
+
+    ctx.fillStyle = '#9e9e9e';
+    ctx.font = `${Math.min(9, W * 0.016)}px sans-serif`;
+    const lines = n.label.split('\n');
+    lines.forEach((line, i) => {
+      ctx.fillText(line, n.x, n.y + nodeR + 14 + i * 12);
+    });
+  });
+
+  // Draw flow arrows
+  const time = Date.now() / 1000;
+  const flowIntensity = Math.abs(ethFlow) / 1000;
+
+  function drawFlowLine(from, to, color, active, label) {
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const nx = dx / dist, ny = dy / dist;
+    const sx = from.x + nx * (nodeR + 4), sy = from.y + ny * (nodeR + 4);
+    const ex = to.x - nx * (nodeR + 4), ey = to.y - ny * (nodeR + 4);
+
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = active ? `${color}88` : `${color}22`;
+    ctx.lineWidth = active ? 2 : 1;
+    ctx.setLineDash(active ? [] : [4, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Animated dots along line
+    if (active) {
+      const numDots = Math.max(2, Math.floor(flowIntensity * 5));
+      for (let i = 0; i < numDots; i++) {
+        const t = ((time * 0.5 + i / numDots) % 1);
+        const px = sx + (ex - sx) * t;
+        const py = sy + (ey - sy) * t;
+        ctx.beginPath();
+        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.6 + Math.sin(t * Math.PI) * 0.4;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Label
+    if (label) {
+      const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+      ctx.fillStyle = active ? `${color}cc` : `${color}55`;
+      ctx.font = `${Math.min(9, W * 0.015)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(label, mx, my - 8);
+    }
+  }
+
+  drawFlowLine(nodes[0], {x: cx, y: cy}, '#448aff', ethFlow > 0, ethFlow > 0 ? 'ETH IN' : '');
+  drawFlowLine({x: cx, y: cy}, nodes[0], '#448aff', ethFlow < 0, ethFlow < 0 ? 'ETH OUT' : '');
+  drawFlowLine({x: cx, y: cy}, nodes[1], '#00e676', ethFlow > 0, ethFlow > 0 ? '70% revenue' : '');
+  drawFlowLine({x: cx, y: cy}, nodes[2], '#ff1744', ethFlow < 0, ethFlow < 0 ? 'buyback' : '');
+  drawFlowLine(nodes[1], nodes[4], '#ffd54f', ethFlow > 0, ethFlow > 0 ? 'gold' : '');
+  drawFlowLine({x: cx, y: cy}, nodes[3], '#d4a843', ethFlow >= 0, ethFlow > 0 ? 'issuance' : 'rewards');
+  drawFlowLine(nodes[2], {x: cx, y: cy}, '#ff1744', ethFlow < 0, ethFlow < 0 ? 'burn' : '');
+}
+
+// Animate flow canvas continuously
+function animateFlow() {
+  drawFlowCanvas();
+  flowAnimId = requestAnimationFrame(animateFlow);
+}
+animateFlow();
+
+// ===== ROI CALCULATOR =====
+function updateROI() {
+  const branches = parseInt(document.getElementById('roiBranchSlider').value);
+  const volume = parseInt(document.getElementById('roiVolSlider').value);
+  const price = parseInt(document.getElementById('roiPriceSlider').value) / 100;
+
+  document.getElementById('roiBranchVal').textContent = branches;
+  document.getElementById('roiVolVal').textContent = volume;
+  document.getElementById('roiPriceVal').textContent = '$' + price.toFixed(2);
+
+  // Simplified model: Assume total 500 branches network-wide
+  const totalBranches = 500;
+  const dailyIssuance = volume * 50; // tokens per day
+  const yourShare = (branches / totalBranches) * dailyIssuance;
+  const branchCost = branches * 5000; // $STANDARD cost to open branches
+
+  const scenarios = [
+    {
+      name: 'Bull Case',
+      cls: 'bull',
+      multiplier: 3,
+      desc: 'High demand, expansion phase dominant'
+    },
+    {
+      name: 'Base Case',
+      cls: 'base',
+      multiplier: 1,
+      desc: 'Mixed expansion/contraction cycles'
+    },
+    {
+      name: 'Bear Case',
+      cls: 'bear',
+      multiplier: 0.3,
+      desc: 'Contraction dominant, low volume'
+    }
+  ];
+
+  const container = document.getElementById('roiResults');
+  container.innerHTML = scenarios.map(s => {
+    const daily = yourShare * s.multiplier;
+    const monthly = daily * 30;
+    const dailyUsd = daily * price;
+    const monthlyUsd = monthly * price;
+    return `
+      <div class="roi-result-card">
+        <div class="scenario ${s.cls}">${s.name}</div>
+        <div class="reward">${formatNum(monthly)} $STD/mo</div>
+        <div class="detail">≈ $${formatNum(monthlyUsd)}/mo · ${formatNum(daily)} tokens/day · $${dailyUsd.toFixed(2)}/day</div>
+        <div class="detail">${s.desc}</div>
+      </div>
+    `;
+  }).join('') + `
+    <div class="roi-result-card" style="border-color:var(--gold-dim)">
+      <div class="scenario" style="color:var(--gold)">Branch Cost</div>
+      <div class="reward" style="color:var(--red)">${formatNum(branchCost)} $STD</div>
+      <div class="detail">Opening ${branches} branch(es) burns this amount, reducing supply</div>
+    </div>
+  `;
+}
+
+document.getElementById('roiBranchSlider').addEventListener('input', updateROI);
+document.getElementById('roiVolSlider').addEventListener('input', updateROI);
+document.getElementById('roiPriceSlider').addEventListener('input', updateROI);
+updateROI();
+
+// ===== RESPONSIVE CANVAS RESIZE =====
+window.addEventListener('resize', () => {
+  drawSupplyChart();
+  drawFlowCanvas();
+});
+
+// Initial draws
+drawSupplyChart();
+drawFlowCanvas();
+</script>
+</body>
+</html>
